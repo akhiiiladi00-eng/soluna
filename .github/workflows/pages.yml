@@ -27,18 +27,13 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: false
-      - name: Require API endpoint
+      - name: Override API endpoint when configured
         env:
           SOLUNA_API_URL: ${{ vars.SOLUNA_API_URL }}
         run: |
-          if [ -z "$SOLUNA_API_URL" ]; then
-            echo '::error::Set the SOLUNA_API_URL Actions variable to the deployed Cloudflare Worker URL before publishing the functional site.'
-            exit 1
+          if [ -n "$SOLUNA_API_URL" ]; then
+            node -e "require('node:fs').writeFileSync('config.js', 'window.SOLUNA_API_URL = ' + JSON.stringify(process.env.SOLUNA_API_URL) + ';\\n')"
           fi
-      - name: Configure API endpoint
-        env:
-          SOLUNA_API_URL: ${{ vars.SOLUNA_API_URL }}
-        run: node -e "require('node:fs').writeFileSync('config.js', 'window.SOLUNA_API_URL = ' + JSON.stringify(process.env.SOLUNA_API_URL) + ';\\n')"
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
