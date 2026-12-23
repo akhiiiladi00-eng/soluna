@@ -1,22 +1,29 @@
 # Soluna ☼
 
-**Make room for what matters.** Soluna is a calm, responsive landing page for a gentle daily planner—a little space to gather your thoughts, find your focus, and make today feel like yours.
+**A quieter place for the photographs you want to find again.** Soluna is an image-led, responsive photo-gallery concept with a sign-in/sign-up entry screen, keepsakes, a photo viewer, and local image previews.
 
 ## Live site
 
-Once the GitHub Pages workflow finishes its first deployment, visit: **https://akhiiiladi00-eng.github.io/soluna/**
+https://akhiiiladi00-eng.github.io/soluna/
 
-## What’s inside
+## Demo safety
 
-- Responsive, accessible landing page with custom Soluna sun-and-moon branding.
-- Interactive planner preview: add intentions, check them off, and see your progress.
-- Mobile navigation and reduced-motion support.
-- No build step or external runtime dependencies.
+This is a **visual demo only**. The sign-in and sign-up forms do not authenticate accounts. Username and password values are used only to move through the local demo; the password is immediately cleared and neither value is sent to or saved in GitHub. Uploaded photos are previewed in browser memory only and are not uploaded or persisted. Do not enter a real password or private photo.
+
+The repository is public. Do not add credentials, private images, or secrets to it. A production private gallery needs a separate authenticated backend and private storage; GitHub Pages is static hosting and this repository must not be used as a public photo database.
+
+## Features
+
+- Editorial, photo-first gallery layout with responsive navigation.
+- Demo sign-in/sign-up transitions and session-only gallery greeting.
+- Keepsake filters, photo lightbox with keyboard navigation, and local-only image previews.
+- Reduced-motion support and lightweight transform/opacity transitions.
+- No frontend framework or build step.
 
 ## Run locally
 
-Open `index.html` in a browser, or serve this directory with any static file server.
+Open `index.html` in a browser or serve this directory with any static file server.
 
 ## Deploy
 
-Every push to `main` deploys the site to GitHub Pages with the workflow in `.github/workflows/pages.yml`.
+Every push to `main` deploys the static site to GitHub Pages through `.github/workflows/pages.yml`.
