@@ -58,7 +58,7 @@ For developers or anyone deploying a fork, see [`guide.txt`](guide.txt).
 
 Soluna encrypts the **photo bytes** in the browser before storage. People browsing the public repository can see usernames, filenames, MIME types, file sizes, account metadata, and commit history; the photo files themselves are ciphertext. Removing a photo later does not erase older ciphertext from Git history.
 
-This is **not a zero-knowledge service**. The Worker receives your password over HTTPS to verify your sign-in, and the site operator controls the JavaScript served to your browser. A malicious or compromised operator could change that code. Because the repository is public, someone can also attempt offline guesses against encrypted photos—use a long, unique password. Never use a password you rely on elsewhere, and do not store highly sensitive images here.
+This is **not a zero-knowledge service**. The Worker receives your password over HTTPS to verify your sign-in, and the site operator controls the JavaScript served to your browser. Anyone with access to your unlocked browser profile can use its saved session, so sign out on shared devices. A malicious or compromised operator could change that code. Because the repository is public, someone can also attempt offline guesses against encrypted photos—use a long, unique password. Never use a password you rely on elsewhere, and do not store highly sensitive images here.
 
 ## The practical limits
 
