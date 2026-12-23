@@ -1,0 +1,16 @@
+name = "soluna-gallery-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://akhiiiladi00-eng.github.io"
+GITHUB_OWNER = "akhiiiladi00-eng"
+GITHUB_REPO = "soluna"
+GITHUB_BRANCH = "main"
+
+[[unsafe.bindings]]
+name = "AUTH_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 8, period = 60 }

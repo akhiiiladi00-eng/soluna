@@ -9,6 +9,7 @@
     <link rel="icon" type="image/svg+xml" href="assets/soluna-mark.svg" />
     <link rel="preconnect" href="https://images.unsplash.com" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="config.js"></script>
     <script src="script.js" defer></script>
   </head>
   <body>
@@ -32,10 +33,10 @@
               <p class="auth-subtitle" id="auth-subtitle">Sign in to your little corner of Soluna.</p>
               <form id="auth-form" novalidate>
                 <label for="username">Username</label>
-                <input id="username" name="username" type="text" autocomplete="username" placeholder="Your username" minlength="2" maxlength="24" required />
+                <input id="username" name="username" type="text" autocomplete="username" placeholder="3–24 letters, numbers, _ or -" minlength="3" maxlength="24" required />
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required />
-                <p class="demo-warning">Visual demo only. Don't enter a real password — nothing is sent or saved.</p>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="At least 12 characters" required />
+                <p class="demo-warning">Your photos are encrypted in this browser before upload. Use a strong, unique password; it is required to decrypt them on other devices.</p>
                 <p class="form-error" id="form-error" role="alert"></p>
                 <button class="button button-dark auth-submit" id="auth-submit" type="submit">Enter your gallery <span aria-hidden="true">→</span></button>
               </form>
@@ -43,33 +44,32 @@
             </div>
             <p class="welcome-footnote"><span aria-hidden="true">☼</span> A small, still place on the internet.</p>
           </div>
-          <p class="welcome-legal">DEMO EXPERIENCE <span>·</span> PHOTOS STAY IN YOUR BROWSER</p>
+          <p class="welcome-legal">ENCRYPTED PHOTO STORAGE <span>·</span> CROSS-DEVICE SIGN IN</p>
         </div>
       </section>
 
       <section class="gallery-app" id="gallery-app" hidden aria-label="Soluna photo gallery">
         <header class="app-header">
           <a class="brand" href="#gallery" aria-label="Soluna home"><img src="assets/soluna-mark.svg" alt="" width="31" height="31" /><span>soluna</span></a>
-          <nav class="top-nav" aria-label="Gallery navigation"><a class="active" href="#gallery">Your gallery</a><a href="#about">About Soluna</a></nav>
-          <div class="profile"><span class="profile-avatar" id="profile-avatar">S</span><span class="profile-name" id="profile-name">Soluna guest</span><button class="signout" id="signout" type="button">Sign out</button></div>
+          <nav class="top-nav" aria-label="Gallery navigation"><a class="active" href="#gallery">Your gallery</a></nav>
+          <div class="profile"><span class="profile-avatar" id="profile-avatar">S</span><span class="profile-name" id="profile-name">Soluna</span><button class="signout" id="signout" type="button">Sign out</button></div>
         </header>
 
         <div class="gallery-shell" id="gallery">
-          <aside class="side-rail" aria-label="Gallery filters">
+          <aside class="side-rail" aria-label="Gallery information">
             <p class="rail-label">YOUR SPACE</p>
-            <button class="filter-button is-active" type="button" data-filter="all"><span class="filter-icon">▦</span> All moments <span class="filter-count" id="photo-count">09</span></button>
-            <button class="filter-button" type="button" data-filter="saved"><span class="filter-icon">♡</span> Keepsakes <span class="filter-count" id="saved-count">0</span></button>
+            <div class="filter-button is-active"><span class="filter-icon">▦</span> All moments <span class="filter-count" id="photo-count">00</span></div>
             <div class="rail-rule"></div>
             <p class="rail-label">A GENTLE REMINDER</p>
             <p class="rail-note">You don't have to be anywhere else right now.</p>
             <div class="rail-sun" aria-hidden="true">☼</div>
-            <p class="rail-demo">DEMO MODE<br />Changes only live in this tab.</p>
+            <p class="rail-demo">ENCRYPTED BEFORE UPLOAD<br />Synced with your account.</p>
           </aside>
 
           <section class="gallery-content" aria-labelledby="gallery-title">
-            <div class="gallery-toolbar"><p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</p><button class="button button-outline" id="upload-trigger" type="button"><span aria-hidden="true">＋</span> Add photos</button><input id="photo-upload" type="file" accept="image/*" multiple hidden /></div>
+            <div class="gallery-toolbar"><p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL COLLECTION</p><button class="button button-outline" id="upload-trigger" type="button"><span aria-hidden="true">＋</span> Add photos</button><input id="photo-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden /></div>
             <div class="gallery-heading"><div><p class="date-kicker" id="today-label">A COLLECTION OF LITTLE THINGS</p><h1 id="gallery-title">A quieter kind<br />of <em>beautiful.</em></h1></div><p class="gallery-description">A few places, light, and little things worth keeping close.</p></div>
-            <div class="gallery-divider"><span id="collection-label">ALL MOMENTS</span><span class="divider-line"></span><span id="visible-count">09 MOMENTS</span></div>
+            <div class="gallery-divider"><span>ALL MOMENTS</span><span class="divider-line"></span><span id="visible-count">00 MOMENTS</span></div>
             <div class="photo-grid" id="photo-grid" aria-live="polite"></div>
             <footer class="gallery-footer"><span>THE MOMENTS ARE YOURS TO KEEP.</span><span>MADE WITH A LITTLE MORE SPACE <span class="footer-sun">☼</span></span></footer>
           </section>

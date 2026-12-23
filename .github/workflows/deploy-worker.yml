@@ -1,0 +1,36 @@
+name: Deploy Soluna API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'wrangler.toml'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Deploy API and set secrets
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          secrets: |
+            GITHUB_TOKEN
+            AUTH_PEPPER
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_CONTENTS_TOKEN }}
+          AUTH_PEPPER: ${{ secrets.SOLUNA_AUTH_PEPPER }}
+      - name: Explain skipped deployment
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo 'Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GITHUB_CONTENTS_TOKEN and SOLUNA_AUTH_PEPPER in repository Actions secrets to deploy the API.'

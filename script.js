@@ -1,3 +1,4 @@
+const API_BASE = String(window.SOLUNA_API_URL || '').replace(/\/$/, '');
 const welcome = document.querySelector('#welcome');
 const galleryApp = document.querySelector('#gallery-app');
 const authForm = document.querySelector('#auth-form');
@@ -13,41 +14,27 @@ const switchCopy = document.querySelector('#switch-copy');
 const photoGrid = document.querySelector('#photo-grid');
 const photoCount = document.querySelector('#photo-count');
 const visibleCount = document.querySelector('#visible-count');
-const savedCount = document.querySelector('#saved-count');
-const collectionLabel = document.querySelector('#collection-label');
 const toast = document.querySelector('#toast');
 const lightbox = document.querySelector('#lightbox');
 const lightboxImage = document.querySelector('#lightbox-image');
 const lightboxCaption = document.querySelector('#lightbox-caption');
 const uploadInput = document.querySelector('#photo-upload');
 let isCreatingAccount = false;
-let activeFilter = 'all';
+let sessionToken = null;
+let encryptionKey = null;
+let photos = [];
 let lightboxIndex = 0;
 let toastTimer;
-const savedPhotos = new Set();
-const localPhotos = [];
 
-const photos = [
-  { title: 'The still morning', location: 'DOLOMITES, ITALY', category: 'LANDSCAPE', url: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1100&q=85', alt: 'A still alpine lake reflecting mountain peaks' },
-  { title: 'Where the light falls', location: 'TUSCANY, ITALY', category: 'LANDSCAPE', url: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=900&q=85', alt: 'Soft sunrise over a green field' },
-  { title: 'A walk among old friends', location: 'OLYMPIC NATIONAL PARK', category: 'NATURE', url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=85', alt: 'Sunlight filtering through a quiet forest' },
-  { title: 'Blue hour', location: 'THE DOLOMITES', category: 'LANDSCAPE', url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85', alt: 'Mountain silhouette beneath a deep blue starry sky' },
-  { title: 'The long way home', location: 'NORTHERN COAST', category: 'PLACES', url: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1000&q=85', alt: 'Waves rolling gently onto a quiet beach' },
-  { title: 'After the rain', location: 'COUNTRYSIDE', category: 'NATURE', url: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85', alt: 'Open landscape under a cloud-filled sky' },
-  { title: 'Room to breathe', location: 'THE LAKE DISTRICT', category: 'PLACES', url: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=85', alt: 'A mountain lake tucked among forested hills' },
-  { title: 'A softer kind of quiet', location: 'BLACK FOREST', category: 'NATURE', url: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=85', alt: 'Tall trees rising into a sunlit woodland canopy' },
-  { title: 'A little golden', location: 'ON THE ROAD', category: 'MOMENTS', url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=900&q=85', alt: 'Misty hills at first light' }
-];
-
-function allPhotos() {
-  return [...photos, ...localPhotos];
-}
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+const encoder = new TextEncoder();
 
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add('is-visible');
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2300);
+  toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2600);
 }
 
 function updateAuthMode() {
@@ -64,32 +51,137 @@ function updateAuthMode() {
 
 authSwitch.addEventListener('click', updateAuthMode);
 
-authForm.addEventListener('submit', (event) => {
+async function apiRequest(path, { method = 'GET', body, authenticated = true } = {}) {
+  if (!API_BASE) throw new Error('The secure gallery service is not configured yet.');
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (authenticated && sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: 'no-store'
+    });
+  } catch {
+    throw new Error('Could not reach Soluna. Check your connection and try again.');
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Soluna could not complete that request.');
+  return result;
+}
+
+function decodeBase64(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function encodeBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let start = 0; start < bytes.length; start += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function deriveEncryptionKey(password, saltBase64) {
+  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: decodeBase64(saltBase64), iterations: 600000, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const username = usernameInput.value.trim();
+  const username = usernameInput.value.trim().toLowerCase();
   const password = passwordInput.value;
-  if (username.length < 2) {
-    authError.textContent = 'Please enter a username with at least two characters.';
+  if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
+    authError.textContent = 'Use 3–24 lowercase letters, numbers, underscores, or hyphens.';
     usernameInput.focus();
     return;
   }
+  if (isCreatingAccount && password.length < 12) {
+    authError.textContent = 'Choose a password with at least 12 characters.';
+    passwordInput.focus();
+    return;
+  }
   if (!password) {
-    authError.textContent = 'Add a demo password to continue.';
+    authError.textContent = 'Enter your password to continue.';
     passwordInput.focus();
     return;
   }
 
-  passwordInput.value = '';
+  authSubmit.disabled = true;
+  authSubmit.textContent = isCreatingAccount ? 'Creating your encrypted space…' : 'Unlocking your gallery…';
   authError.textContent = '';
-  document.querySelector('#profile-name').textContent = username;
-  document.querySelector('#profile-avatar').textContent = [...username][0].toUpperCase();
-  welcome.hidden = true;
-  galleryApp.hidden = false;
-  renderPhotos();
-  showToast(`Welcome to your demo gallery, ${username}.`);
+  try {
+    const result = await apiRequest(isCreatingAccount ? '/register' : '/login', {
+      method: 'POST',
+      authenticated: false,
+      body: { username, password }
+    });
+    const key = await deriveEncryptionKey(password, result.encryptionSalt);
+    passwordInput.value = '';
+    encryptionKey = key;
+    sessionToken = result.token;
+    const loadedPhotos = await loadPhotos();
+    photos = loadedPhotos;
+    document.querySelector('#profile-name').textContent = username;
+    document.querySelector('#profile-avatar').textContent = [...username][0].toUpperCase();
+    welcome.hidden = true;
+    galleryApp.hidden = false;
+    renderPhotos();
+    showToast(isCreatingAccount ? 'Your encrypted gallery is ready.' : 'Your gallery is unlocked on this device.');
+  } catch (error) {
+    sessionToken = null;
+    encryptionKey = null;
+    authError.textContent = error.message;
+  } finally {
+    passwordInput.value = '';
+    authSubmit.disabled = false;
+    authSubmit.innerHTML = isCreatingAccount ? 'Create your gallery <span aria-hidden="true">→</span>' : 'Enter your gallery <span aria-hidden="true">→</span>';
+  }
 });
 
+async function loadPhotos() {
+  const result = await apiRequest('/photos');
+  const decryptedPhotos = [];
+  for (const [index, item] of result.photos.entries()) {
+    const response = await fetch(item.url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('A saved photo could not be loaded from the repository.');
+    const encrypted = new Uint8Array(await response.arrayBuffer());
+    if (encrypted.byteLength <= 12) throw new Error('A saved photo is damaged and cannot be decrypted.');
+    const iv = encrypted.subarray(0, 12);
+    const ciphertext = encrypted.subarray(12);
+    let plaintext;
+    try {
+      plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, encryptionKey, ciphertext);
+    } catch {
+      throw new Error('This password cannot decrypt the saved photos. Check your password and try again.');
+    }
+    const blob = new Blob([plaintext], { type: item.mime });
+    decryptedPhotos.push({ id: item.id, title: `A little moment ${String(index + 1).padStart(2, '0')}`, location: 'YOUR PRIVATE COLLECTION', url: URL.createObjectURL(blob), alt: 'A photo from your private collection', mime: item.mime });
+  }
+  return decryptedPhotos;
+}
+
+function clearPhotoUrls() {
+  photos.forEach((photo) => URL.revokeObjectURL(photo.url));
+  photos = [];
+}
+
 document.querySelector('#signout').addEventListener('click', () => {
+  clearPhotoUrls();
+  sessionToken = null;
+  encryptionKey = null;
   galleryApp.hidden = true;
   welcome.hidden = false;
   authForm.reset();
@@ -101,35 +193,25 @@ document.querySelector('#signout').addEventListener('click', () => {
   authSubmit.innerHTML = 'Enter your gallery <span aria-hidden="true">→</span>';
   switchCopy.textContent = 'New to Soluna?';
   authSwitch.textContent = 'Create an account';
-  savedPhotos.clear();
-  renderPhotos();
 });
 
 function renderPhotos() {
-  const currentPhotos = allPhotos();
-  const visiblePhotos = currentPhotos
-    .map((photo, index) => ({ ...photo, index }))
-    .filter((photo) => activeFilter !== 'saved' || savedPhotos.has(photo.index));
   photoGrid.replaceChildren();
-  photoCount.textContent = String(currentPhotos.length).padStart(2, '0');
-  savedCount.textContent = String(savedPhotos.size);
-  collectionLabel.textContent = activeFilter === 'saved' ? 'KEEPSAKES' : 'ALL MOMENTS';
-  visibleCount.textContent = `${String(visiblePhotos.length).padStart(2, '0')} MOMENTS`;
-
-  if (!visiblePhotos.length) {
+  photoCount.textContent = String(photos.length).padStart(2, '0');
+  visibleCount.textContent = `${String(photos.length).padStart(2, '0')} MOMENTS`;
+  if (!photos.length) {
     photoGrid.classList.add('is-empty');
     const empty = document.createElement('p');
     empty.className = 'empty-state';
-    empty.textContent = 'Your keepsakes will find a home here.';
+    empty.textContent = 'Your gallery is ready for its first moment. Add a photo to begin.';
     photoGrid.append(empty);
     return;
   }
-
   photoGrid.classList.remove('is-empty');
-  visiblePhotos.forEach((photo, displayIndex) => {
+  photos.forEach((photo, index) => {
     const card = document.createElement('article');
     card.className = 'photo-card';
-    card.style.setProperty('--index', String(displayIndex));
+    card.style.setProperty('--index', String(index));
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
     card.setAttribute('aria-label', `Open ${photo.title}`);
@@ -148,52 +230,54 @@ function renderPhotos() {
     location.className = 'photo-location';
     location.textContent = photo.location;
     caption.append(title, location);
-    const favorite = document.createElement('button');
-    favorite.type = 'button';
-    favorite.className = `favorite-button${savedPhotos.has(photo.index) ? ' is-saved' : ''}`;
-    favorite.setAttribute('aria-label', savedPhotos.has(photo.index) ? 'Remove from keepsakes' : 'Save to keepsakes');
-    favorite.setAttribute('aria-pressed', String(savedPhotos.has(photo.index)));
-    favorite.textContent = savedPhotos.has(photo.index) ? '♥' : '♡';
-    favorite.addEventListener('click', (clickEvent) => {
-      clickEvent.stopPropagation();
-      if (savedPhotos.has(photo.index)) savedPhotos.delete(photo.index);
-      else savedPhotos.add(photo.index);
-      renderPhotos();
-    });
-    meta.append(caption, favorite);
+    meta.append(caption);
     card.append(image, meta);
-    card.addEventListener('click', () => openLightbox(photo.index));
+    card.addEventListener('click', () => openLightbox(index));
     card.addEventListener('keydown', (keyEvent) => {
       if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
         keyEvent.preventDefault();
-        openLightbox(photo.index);
+        openLightbox(index);
       }
     });
     photoGrid.append(card);
   });
 }
 
-document.querySelectorAll('.filter-button').forEach((button) => {
-  button.addEventListener('click', () => {
-    activeFilter = button.dataset.filter;
-    document.querySelectorAll('.filter-button').forEach((item) => item.classList.toggle('is-active', item === button));
-    renderPhotos();
-  });
-});
-
 document.querySelector('#upload-trigger').addEventListener('click', () => uploadInput.click());
-uploadInput.addEventListener('change', () => {
-  const files = [...uploadInput.files].filter((file) => file.type.startsWith('image/'));
-  files.forEach((file) => {
-    const url = URL.createObjectURL(file);
-    localPhotos.unshift({ title: file.name.replace(/\.[^.]+$/, ''), location: 'JUST ADDED', category: 'YOUR PHOTO', url, alt: `Uploaded photo: ${file.name}`, local: true });
-  });
+uploadInput.addEventListener('change', async () => {
+  const files = [...uploadInput.files];
   uploadInput.value = '';
-  if (files.length) {
-    activeFilter = 'all';
-    document.querySelectorAll('.filter-button').forEach((button) => button.classList.toggle('is-active', button.dataset.filter === 'all'));
-    renderPhotos();
-    showToast(`${files.length} photo${files.length === 1 ? '' : 's'} added in this tab only.`);
+  if (!files.length) return;
+  const unsupported = files.find((file) => !MIME_TYPES.has(file.type));
+  if (unsupported) {
+    showToast('Use JPEG, PNG, WebP, GIF, or AVIF photos.');
+    return;
+  }
+  const tooLarge = files.find((file) => file.size > MAX_PHOTO_BYTES);
+  if (tooLarge) {
+    showToast('Each photo must be 5 MB or smaller.');
+    return;
+  }
+
+  const uploadButton = document.querySelector('#upload-trigger');
+  uploadButton.disabled = true;
+  try {
+    for (const file of files) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, encryptionKey, await file.arrayBuffer()));
+      const encrypted = new Uint8Array(iv.length + ciphertext.length);
+      encrypted.set(iv);
+      encrypted.set(ciphertext, iv.length);
+      const id = crypto.randomUUID();
+      await apiRequest('/photos', { method: 'POST', body: { id, mime: file.type, data: encodeBase64(encrypted) } });
+      photos.unshift({ id, title: `A little moment ${String(photos.length + 1).padStart(2, '0')}`, location: 'YOUR PRIVATE COLLECTION', url: URL.createObjectURL(file), alt: 'A photo from your private collection', mime: file.type });
+      renderPhotos();
+    }
+    showToast(`${files.length} encrypted photo${files.length === 1 ? '' : 's'} synced to your gallery.`);
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    uploadButton.disabled = false;
   }
 });
 
@@ -204,7 +288,7 @@ function openLightbox(index) {
 }
 
 function updateLightbox() {
-  const photo = allPhotos()[lightboxIndex];
+  const photo = photos[lightboxIndex];
   if (!photo) return;
   lightboxImage.src = photo.url;
   lightboxImage.alt = photo.alt;
@@ -212,8 +296,8 @@ function updateLightbox() {
 }
 
 function stepLightbox(direction) {
-  const count = allPhotos().length;
-  lightboxIndex = (lightboxIndex + direction + count) % count;
+  if (!photos.length) return;
+  lightboxIndex = (lightboxIndex + direction + photos.length) % photos.length;
   updateLightbox();
 }
 

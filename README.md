@@ -1,29 +1,34 @@
 # Soluna ☼
 
-**A quieter place for the photographs you want to find again.** Soluna is an image-led, responsive photo-gallery concept with a sign-in/sign-up entry screen, keepsakes, a photo viewer, and local image previews.
+**A quieter place for the photographs you want to find again.** Soluna is an image-led photo gallery with username/password accounts, browser-side AES-GCM photo encryption, and encrypted photo files stored in username-named folders in this public repository.
 
 ## Live site
 
 https://akhiiiladi00-eng.github.io/soluna/
 
-## Demo safety
+## Production setup required
 
-This is a **visual demo only**. The sign-in and sign-up forms do not authenticate accounts. Username and password values are used only to move through the local demo; the password is immediately cleared and neither value is sent to or saved in GitHub. Uploaded photos are previewed in browser memory only and are not uploaded or persisted. Do not enter a real password or private photo.
+GitHub Pages is static hosting; the API runs as a Cloudflare Worker. Before accounts can work, configure these repository settings under **Settings → Secrets and variables → Actions**:
 
-The repository is public. Do not add credentials, private images, or secrets to it. A production private gallery needs a separate authenticated backend and private storage; GitHub Pages is static hosting and this repository must not be used as a public photo database.
+**Secrets**
 
-## Features
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token with permission to deploy Workers.
+- `CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID.
+- `GITHUB_CONTENTS_TOKEN` — fine-grained GitHub token restricted to `akhiiiladi00-eng/soluna`, with **Contents: Read and write**.
+- `SOLUNA_AUTH_PEPPER` — a private random secret of at least 32 bytes. Generate it with `openssl rand -base64 48`; never commit it or share it.
 
-- Editorial, photo-first gallery layout with responsive navigation.
-- Demo sign-in/sign-up transitions and session-only gallery greeting.
-- Keepsake filters, photo lightbox with keyboard navigation, and local-only image previews.
-- Reduced-motion support and lightweight transform/opacity transitions.
-- No frontend framework or build step.
+**Actions variable**
 
-## Run locally
+- `SOLUNA_API_URL` — the deployed Worker URL, typically `https://soluna-gallery-api.<your-cloudflare-subdomain>.workers.dev`.
 
-Open `index.html` in a browser or serve this directory with any static file server.
+After adding the Cloudflare secrets, run **Actions → Deploy Soluna API → Run workflow**. Copy the `workers.dev` URL from that successful deployment into `SOLUNA_API_URL`, then run **Deploy Soluna to GitHub Pages**. Subsequent pushes deploy the API and frontend automatically.
 
-## Deploy
+## Privacy and limits
 
-Every push to `main` deploys the static site to GitHub Pages through `.github/workflows/pages.yml`.
+The browser encrypts each photo with AES-GCM before upload. The Worker stores ciphertext in `<username>/<random-id>.<type>.soluna`; it cannot render the stored bytes as photos. The repository is public, so usernames, file types, sizes, and commit history are visible. Never reuse this password: the Worker receives it over HTTPS to authenticate, and GitHub's public commit history retains encrypted uploads even if a file is later removed. Photos are limited to 5 MB each, 100 per account, and 50 MB total per account because Git repositories are not general-purpose object storage.
+
+Passwords are not recoverable. Losing a password means losing access to its encrypted photos. No email address is collected. Sign-in sessions last 12 hours and are held in memory on the device.
+
+## Local development
+
+Serve the repository over HTTPS, set `window.SOLUNA_API_URL` in `config.js` to the deployed Worker URL, and use the same `APP_ORIGIN` configured in `wrangler.toml`. The Worker requires the `GITHUB_TOKEN` and `AUTH_PEPPER` secrets.

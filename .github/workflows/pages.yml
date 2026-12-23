@@ -26,7 +26,11 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
-          enablement: true
+          enablement: false
+      - name: Configure API endpoint
+        env:
+          SOLUNA_API_URL: ${{ vars.SOLUNA_API_URL }}
+        run: node -e "require('node:fs').writeFileSync('config.js', 'window.SOLUNA_API_URL = ' + JSON.stringify(process.env.SOLUNA_API_URL || '') + ';\\n')"
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
