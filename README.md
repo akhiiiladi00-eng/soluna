@@ -25,7 +25,7 @@ After adding the Cloudflare secrets, run **Actions → Deploy Soluna API → Run
 
 ## Privacy and limits
 
-The browser encrypts each photo with AES-GCM before upload. The Worker stores ciphertext in `<username>/<random-id>.<type>.soluna`; it cannot render the stored bytes as photos. The repository is public, so usernames, file types, sizes, and commit history are visible. Never reuse this password: the Worker receives it over HTTPS to authenticate, and GitHub's public commit history retains encrypted uploads even if a file is later removed. Photos are limited to 5 MB each, 100 per account, and 50 MB total per account because Git repositories are not general-purpose object storage.
+The browser encrypts each photo with AES-GCM before upload. The Worker stores ciphertext in `<username>/<random-id>.<type>.soluna`. The repository is public, so usernames, file types, sizes, and commit history are visible; repository viewers only receive encrypted photo bytes. The password is sent to the Worker over HTTPS for account verification and is not persisted there. The Worker is trusted application code, not a zero-knowledge service: its operator could change the code to capture passwords. Never reuse this password. GitHub's public commit history retains encrypted uploads even if a file is later removed. Photos are limited to 5 MB each, 100 per account, and 50 MB total per account because Git repositories are not general-purpose object storage.
 
 Passwords are not recoverable. Losing a password means losing access to its encrypted photos. No email address is collected. Sign-in sessions last 12 hours and are held in memory on the device.
 
