@@ -1,0 +1,100 @@
+SOLUNA ACCOUNT AND API SETUP
+============================
+
+This guide connects the GitHub Pages frontend to the Cloudflare Worker API. Do not put tokens, passwords, or other secrets in this file, in source code, or in a chat message.
+
+WHAT YOU WILL CREATE
+--------------------
+Cloudflare API token: lets GitHub Actions deploy the Worker.
+Cloudflare account ID: identifies the Cloudflare account for deployment.
+GitHub fine-grained token: lets the Worker save encrypted photo files in this repository.
+Soluna auth pepper: private server secret used to protect account verifiers and sign sessions.
+SOLUNA_API_URL: GitHub Actions variable containing the deployed Worker URL. This URL is not secret.
+
+1. CREATE OR OPEN A CLOUDFLARE ACCOUNT
+--------------------------------------
+1. Sign in at https://dash.cloudflare.com/ or create a Cloudflare account.
+2. Select your account.
+3. Copy the Account ID shown in the account overview (often shown in the right-hand panel or in the dashboard URL).
+4. If Cloudflare asks you to enable a workers.dev subdomain during deployment, choose one and finish that setup. The Worker URL will use that subdomain.
+
+2. CREATE THE CLOUDFLARE API TOKEN
+----------------------------------
+1. In the Cloudflare dashboard, open My Profile -> API Tokens -> Create Token.
+2. Choose Create Custom Token.
+3. Name it something recognizable, such as Soluna GitHub Actions deploy.
+4. Grant the minimum permissions required to deploy a Worker:
+   - Account -> Workers Scripts -> Edit
+   - Account -> Account Settings -> Read, if offered/required by the dashboard
+5. Under Account Resources, include only the Cloudflare account that will host Soluna.
+6. Create the token and copy it immediately. Cloudflare shows the token only once.
+7. Treat it as a password. Do not put it in this repository or send it in chat.
+
+3. CREATE A RESTRICTED GITHUB TOKEN FOR PHOTO STORAGE
+----------------------------------------------------
+1. While signed in to GitHub, open Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens.
+2. Choose Generate new token.
+3. Set a clear name, such as Soluna encrypted photo storage. Choose an expiration that you are comfortable maintaining.
+4. Set Resource owner to akhiiiladi00-eng.
+5. Under Repository access, choose Only select repositories and select soluna.
+6. Under Repository permissions, set Contents to Read and write. Leave other permissions at their default/No access values.
+7. Generate the token and copy it immediately. GitHub will not show it again.
+8. This token is used only by the Worker. Never put it in browser JavaScript, config.js, or any committed file.
+
+4. GENERATE THE SOLUNA AUTH PEPPER
+----------------------------------
+Generate a new random value on your own computer. Do not reuse a password or another service's key.
+
+On macOS or Linux, if OpenSSL is installed:
+  openssl rand -base64 48
+
+Save the output temporarily in a password manager or secure local note so you can enter it as a GitHub Actions secret. Do not commit the output. If you lose it, existing account authentication will stop working.
+
+5. ADD THE FOUR GITHUB ACTIONS SECRETS
+--------------------------------------
+1. Open https://github.com/akhiiiladi00-eng/soluna/settings/secrets/actions
+2. Select New repository secret for each item below. Enter the exact name and its corresponding value:
+   - CLOUDFLARE_API_TOKEN = the token from step 2
+   - CLOUDFLARE_ACCOUNT_ID = the Account ID from step 1
+   - GITHUB_CONTENTS_TOKEN = the fine-grained token from step 3
+   - SOLUNA_AUTH_PEPPER = the random value from step 4
+3. Save each secret. Do not add these values as repository variables; they are secrets.
+
+6. DEPLOY THE API WORKER
+------------------------
+1. Open the repository Actions tab.
+2. Select the Deploy Soluna API workflow.
+3. Select Run workflow, choose main, and start the run.
+4. Wait for the run to succeed. Its logs should show a URL similar to:
+   https://soluna-gallery-api.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev
+5. Copy the full Worker URL, without a trailing slash. Do not copy a secret from the logs.
+
+If the run fails, open the failed step. Check that the Cloudflare token has Workers Scripts Edit permission, the Account ID is correct, and all four secrets were added with the exact names above.
+
+7. SET THE FRONTEND API URL
+---------------------------
+1. Open https://github.com/akhiiiladi00-eng/soluna/settings/variables/actions
+2. Select New repository variable.
+3. Set the name to SOLUNA_API_URL.
+4. Set the value to the Worker URL from step 6, for example:
+   https://soluna-gallery-api.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev
+5. Save the variable. It is a URL, not a secret; do not include /api or a trailing slash.
+
+8. DEPLOY THE WEBSITE
+---------------------
+1. In the Actions tab, select Deploy Soluna to GitHub Pages.
+2. Select Run workflow, choose main, and start the run.
+3. Wait for the run to succeed, then open:
+   https://akhiiiladi00-eng.github.io/soluna/
+4. Create an account with a username of 3-24 lowercase letters, numbers, underscores, or hyphens, and a strong password of at least 12 characters.
+5. Sign in on a second device using the same username and password. The encrypted photos should load there after login.
+
+PHOTO STORAGE AND PRIVACY NOTES
+-------------------------------
+- Photos are encrypted in the browser before upload. The Worker writes ciphertext under a folder named for the normalized username in this public repository.
+- The repository is public: usernames, file types, sizes, and commit history are visible. Photo contents are stored as ciphertext, not viewable images.
+- The Worker receives the password over HTTPS to authenticate the account. Use a unique password; the service is not zero-knowledge against its operator.
+- Passwords cannot be recovered. Losing the password means losing access to that account's encrypted photos.
+- GitHub commit history retains old ciphertext. Do not use this repository for highly sensitive images.
+- Current limits: 5 MB per photo, 100 photos per account, and 50 MB total per account.
+- Never add any of the tokens, the auth pepper, passwords, or private images to a commit.
