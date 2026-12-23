@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const AUTH_ITERATIONS = 100000;
-const SESSION_SECONDS = 12 * 60 * 60;
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_ACCOUNT_BYTES = 50 * 1024 * 1024;
 const MAX_ACCOUNT_PHOTOS = 100;
