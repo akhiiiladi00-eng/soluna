@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6f2" />
+    <meta name="description" content="Make room for what matters. Soluna is a gentle daily planner that turns your intentions into a calmer, more focused day." />
+    <title>Soluna — Make room for what matters</title>
+    <link rel="icon" type="image/svg+xml" href="assets/soluna-mark.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#home" aria-label="Soluna home">
+        <img src="assets/soluna-mark.svg" alt="" width="34" height="34" />
+        <span>soluna</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation">
+        <span></span><span></span>
+      </button>
+      <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+        <a href="#how">How it works</a>
+        <a href="#ritual">Your daily ritual</a>
+        <a class="nav-cta" href="#planner">Try the planner <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main id="home">
+      <section class="hero page-wrap">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> A softer way to get things done</p>
+          <h1>Make room<br />for what <em>matters.</em></h1>
+          <p class="hero-intro">A little space to gather your thoughts, find your focus, and make today feel like yours.</p>
+          <a class="button button-dark" href="#planner">Find your focus <span aria-hidden="true">→</span></a>
+          <p class="microcopy"><span aria-hidden="true">✳</span> No noise. Just a fresh start.</p>
+        </div>
+
+        <div class="hero-art" aria-label="A preview of the Soluna daily planner">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="sun-disc"><span></span></div>
+          <div class="sparkle sparkle-one">✳</div>
+          <div class="sparkle sparkle-two">✦</div>
+          <div class="planner-card" id="planner">
+            <div class="planner-topline"><span class="planner-brand"><img src="assets/soluna-mark.svg" alt="" /> soluna</span><span class="weather">☀ &nbsp; 21°</span></div>
+            <p class="date-label">MONDAY, MAY 19</p>
+            <h2>Good morning,<br />Maya <span aria-hidden="true">✺</span></h2>
+            <p class="planner-prompt">What would make today feel good?</p>
+            <form class="task-form" id="task-form">
+              <label class="visually-hidden" for="task-input">Add a task to today's list</label>
+              <input id="task-input" name="task" type="text" placeholder="Add a little intention..." maxlength="70" autocomplete="off" />
+              <button type="submit" aria-label="Add intention">+</button>
+            </form>
+            <div class="task-heading"><span>YOUR INTENTIONS</span><span id="task-count">02 / 04</span></div>
+            <ul class="task-list" id="task-list">
+              <li><label><input type="checkbox" checked /><span class="custom-check" aria-hidden="true"></span><span class="task-text completed">A slow coffee, no scrolling</span></label><span class="task-time">9:00</span></li>
+              <li><label><input type="checkbox" /><span class="custom-check" aria-hidden="true"></span><span class="task-text">Make something with my hands</span></label><span class="task-time">11:30</span></li>
+              <li><label><input type="checkbox" checked /><span class="custom-check" aria-hidden="true"></span><span class="task-text completed">Step outside in the sunshine</span></label><span class="task-time">1:00</span></li>
+            </ul>
+            <div class="focus-note"><span class="note-icon">☼</span><span><strong>A note to self</strong><br />Small steps still move you forward.</span><span class="note-arrow" aria-hidden="true">↗</span></div>
+          </div>
+          <div class="floating-note"><span class="note-star">✦</span><span>one thing<br />at a time</span></div>
+        </div>
+        <a class="scroll-hint" href="#how"><span></span> SCROLL TO EXPLORE</a>
+      </section>
+
+      <section class="manifesto" id="how">
+        <div class="page-wrap manifesto-inner">
+          <p class="eyebrow">A small shift, a softer day</p>
+          <h2>Your day isn't a list to conquer.<br /><em>It's a life to be in.</em></h2>
+          <p>Soluna helps you get intentional about your time, without turning your life into another productivity project. Begin with what matters. Let the rest breathe.</p>
+          <div class="manifesto-sun" aria-hidden="true">☼</div>
+        </div>
+      </section>
+
+      <section class="ritual page-wrap" id="ritual">
+        <div class="section-heading"><div><p class="eyebrow">The Soluna rhythm</p><h2>A little clarity<br /><em>goes a long way.</em></h2></div><p>Three gentle steps to bring you back to your day. No perfect routine required.</p></div>
+        <div class="ritual-grid">
+          <article class="ritual-card ritual-peach"><span class="card-number">01</span><div class="ritual-icon icon-sun">☼</div><h3>Pause</h3><p>Take a breath. Notice how you're arriving, and give yourself a moment to land.</p><span class="card-caption">START WHERE YOU ARE</span></article>
+          <article class="ritual-card ritual-lilac"><span class="card-number">02</span><div class="ritual-icon icon-orbit">✳</div><h3>Choose</h3><p>Pick a few things that would make today feel meaningful. Leave room around them.</p><span class="card-caption">LESS, BUT WITH INTENTION</span></article>
+          <article class="ritual-card ritual-sage"><span class="card-number">03</span><div class="ritual-icon icon-moon">◒</div><h3>Let go</h3><p>At day's end, celebrate what happened and release what didn't. Tomorrow is a new page.</p><span class="card-caption">PROGRESS, NOT PERFECTION</span></article>
+        </div>
+      </section>
+
+      <section class="closing-cta">
+        <div class="cta-orb" aria-hidden="true"></div>
+        <div class="cta-content"><p class="eyebrow">Your day is waiting</p><h2>Start with a little<br /><em>more you.</em></h2><a class="button button-light" href="#planner">Make space for today <span aria-hidden="true">→</span></a></div>
+        <span class="cta-star star-a" aria-hidden="true">✳</span><span class="cta-star star-b" aria-hidden="true">✦</span>
+      </section>
+    </main>
+
+    <footer class="site-footer page-wrap">
+      <a class="brand" href="#home"><img src="assets/soluna-mark.svg" alt="" width="30" height="30" /><span>soluna</span></a>
+      <p>A little more space for being human.</p>
+      <a class="back-top" href="#home">BACK TO THE TOP ↑</a>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
