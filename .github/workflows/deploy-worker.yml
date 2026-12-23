@@ -59,3 +59,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ env.CONTENTS_TOKEN }}
           AUTH_PEPPER: ${{ env.SOLUNA_AUTH_PEPPER }}
+      - name: Verify API responds and rejects anonymous access
+        env:
+          API_URL: https://soluna-gallery-api.soluna-gallery-akhiiiladi00-eng.workers.dev
+        run: |
+          response=$(curl --silent --show-error --write-out '\n%{http_code}' \
+            --header 'Origin: https://akhiiiladi00-eng.github.io' \
+            "$API_URL/api/photos")
+          status="${response##*$'\n'}"
+          if [ "$status" != '401' ]; then
+            echo "::error::API smoke test expected HTTP 401 for anonymous access, received HTTP $status."
+            exit 1
+          fi
+          echo 'API is reachable and rejects unauthenticated photo access.'
