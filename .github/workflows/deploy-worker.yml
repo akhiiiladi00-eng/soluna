@@ -29,6 +29,24 @@ jobs:
             echo '::error::Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CONTENTS_TOKEN and SOLUNA_AUTH_PEPPER as repository Actions secrets.'
             exit 1
           fi
+      - name: Register workers.dev endpoint
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          response=$(curl --silent --show-error --fail-with-body \
+            --request PUT \
+            --url "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header 'Content-Type: application/json' \
+            --data '{"subdomain":"soluna-gallery-akhiiiladi00-eng"}') || {
+              echo '::error::Cloudflare could not register the workers.dev subdomain. Check the Worker permissions and Cloudflare account setup.'
+              exit 1
+            }
+          if ! printf '%s' "$response" | jq -e '.success == true' >/dev/null; then
+            printf '%s' "$response" | jq -r '.errors[]?.message // "Cloudflare rejected workers.dev registration."' | while IFS= read -r message; do echo "::error::$message"; done
+            exit 1
+          fi
       - name: Deploy API and set secrets
         uses: cloudflare/wrangler-action@v3
         with:
