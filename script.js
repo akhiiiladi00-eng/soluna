@@ -1,4 +1,7 @@
 const API_BASE = String(window.SOLUNA_API_URL || '').replace(/\/$/, '');
+const SESSION_STORAGE_KEY = 'soluna.session.v1';
+const VAULT_DB_NAME = 'soluna-vault';
+const VAULT_STORE_NAME = 'device-keys';
 const welcome = document.querySelector('#welcome');
 const galleryApp = document.querySelector('#gallery-app');
 const authForm = document.querySelector('#auth-form');
@@ -22,6 +25,7 @@ const uploadInput = document.querySelector('#photo-upload');
 let isCreatingAccount = false;
 let sessionToken = null;
 let encryptionKey = null;
+let currentUsername = null;
 let photos = [];
 let lightboxIndex = 0;
 let toastTimer;
@@ -68,8 +72,84 @@ async function apiRequest(path, { method = 'GET', body, authenticated = true } =
     throw new Error('Could not reach Soluna. Check your connection and try again.');
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || 'Soluna could not complete that request.');
+  if (!response.ok) {
+    const error = new Error(result.error || 'Soluna could not complete that request.');
+    error.status = response.status;
+    throw error;
+  }
   return result;
+}
+
+function openVault() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(VAULT_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(VAULT_STORE_NAME)) {
+        request.result.createObjectStore(VAULT_STORE_NAME, { keyPath: 'username' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(new Error('This browser could not open Soluna’s secure local vault.'));
+    request.onblocked = () => reject(new Error('Close other Soluna tabs to finish setting up this browser.'));
+  });
+}
+
+async function readDeviceKey(username) {
+  const database = await openVault();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(VAULT_STORE_NAME, 'readonly');
+    const request = transaction.objectStore(VAULT_STORE_NAME).get(username);
+    request.onsuccess = () => resolve(request.result?.key || null);
+    request.onerror = () => reject(new Error('Could not read the encryption key saved on this browser.'));
+    transaction.oncomplete = () => database.close();
+    transaction.onerror = () => {
+      database.close();
+      reject(new Error('Could not read the encryption key saved on this browser.'));
+    };
+  });
+}
+
+async function saveDeviceSession(username, token, key) {
+  const database = await openVault();
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction(VAULT_STORE_NAME, 'readwrite');
+    transaction.objectStore(VAULT_STORE_NAME).put({ username, key });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(new Error('Could not keep this device signed in.'));
+    transaction.onabort = () => reject(new Error('Could not keep this device signed in.'));
+  }).finally(() => database.close());
+
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, token }));
+  } catch {
+    await deleteDeviceKey(username);
+    throw new Error('This browser could not save your sign-in. Check its storage settings and try again.');
+  }
+}
+
+async function deleteDeviceKey(username) {
+  const database = await openVault();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(VAULT_STORE_NAME, 'readwrite');
+    transaction.objectStore(VAULT_STORE_NAME).delete(username);
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(new Error('Could not remove the saved encryption key from this browser.'));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(new Error('Could not remove the saved encryption key from this browser.'));
+    };
+  });
+}
+
+async function clearDeviceSession(username = currentUsername) {
+  localStorage.removeItem(SESSION_STORAGE_KEY);
+  if (username) await deleteDeviceKey(username);
 }
 
 function decodeBase64(value) {
@@ -99,6 +179,15 @@ async function deriveEncryptionKey(password, saltBase64) {
   );
 }
 
+function openGallery(username) {
+  currentUsername = username;
+  document.querySelector('#profile-name').textContent = username;
+  document.querySelector('#profile-avatar').textContent = [...username][0].toUpperCase();
+  welcome.hidden = true;
+  galleryApp.hidden = false;
+  renderPhotos();
+}
+
 authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = usernameInput.value.trim().toLowerCase();
@@ -122,6 +211,7 @@ authForm.addEventListener('submit', async (event) => {
   authSubmit.disabled = true;
   authSubmit.textContent = isCreatingAccount ? 'Creating your encrypted space…' : 'Unlocking your gallery…';
   authError.textContent = '';
+  let loadedPhotos = [];
   try {
     const result = await apiRequest(isCreatingAccount ? '/register' : '/login', {
       method: 'POST',
@@ -129,20 +219,18 @@ authForm.addEventListener('submit', async (event) => {
       body: { username, password }
     });
     const key = await deriveEncryptionKey(password, result.encryptionSalt);
-    passwordInput.value = '';
-    encryptionKey = key;
     sessionToken = result.token;
-    const loadedPhotos = await loadPhotos();
+    encryptionKey = key;
+    loadedPhotos = await loadPhotos();
+    await saveDeviceSession(username, sessionToken, encryptionKey);
     photos = loadedPhotos;
-    document.querySelector('#profile-name').textContent = username;
-    document.querySelector('#profile-avatar').textContent = [...username][0].toUpperCase();
-    welcome.hidden = true;
-    galleryApp.hidden = false;
-    renderPhotos();
-    showToast(isCreatingAccount ? 'Your encrypted gallery is ready.' : 'Your gallery is unlocked on this device.');
+    openGallery(username);
+    showToast(isCreatingAccount ? 'Your encrypted gallery is ready on this device.' : 'You’ll stay signed in on this browser.');
   } catch (error) {
+    loadedPhotos.forEach((photo) => URL.revokeObjectURL(photo.url));
     sessionToken = null;
     encryptionKey = null;
+    currentUsername = null;
     authError.textContent = error.message;
   } finally {
     passwordInput.value = '';
@@ -154,23 +242,28 @@ authForm.addEventListener('submit', async (event) => {
 async function loadPhotos() {
   const result = await apiRequest('/photos');
   const decryptedPhotos = [];
-  for (const [index, item] of result.photos.entries()) {
-    const response = await fetch(item.url, { cache: 'no-store' });
-    if (!response.ok) throw new Error('A saved photo could not be loaded from the repository.');
-    const encrypted = new Uint8Array(await response.arrayBuffer());
-    if (encrypted.byteLength <= 12) throw new Error('A saved photo is damaged and cannot be decrypted.');
-    const iv = encrypted.subarray(0, 12);
-    const ciphertext = encrypted.subarray(12);
-    let plaintext;
-    try {
-      plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, encryptionKey, ciphertext);
-    } catch {
-      throw new Error('This password cannot decrypt the saved photos. Check your password and try again.');
+  try {
+    for (const [index, item] of result.photos.entries()) {
+      const response = await fetch(item.url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('A saved photo could not be loaded from the repository.');
+      const encrypted = new Uint8Array(await response.arrayBuffer());
+      if (encrypted.byteLength <= 12) throw new Error('A saved photo is damaged and cannot be decrypted.');
+      const iv = encrypted.subarray(0, 12);
+      const ciphertext = encrypted.subarray(12);
+      let plaintext;
+      try {
+        plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, encryptionKey, ciphertext);
+      } catch {
+        throw new Error('This password cannot decrypt the saved photos. Check your password and try again.');
+      }
+      const blob = new Blob([plaintext], { type: item.mime });
+      decryptedPhotos.push({ id: item.id, title: `A little moment ${String(index + 1).padStart(2, '0')}`, location: 'YOUR PRIVATE COLLECTION', url: URL.createObjectURL(blob), alt: 'A photo from your private collection', mime: item.mime });
     }
-    const blob = new Blob([plaintext], { type: item.mime });
-    decryptedPhotos.push({ id: item.id, title: `A little moment ${String(index + 1).padStart(2, '0')}`, location: 'YOUR PRIVATE COLLECTION', url: URL.createObjectURL(blob), alt: 'A photo from your private collection', mime: item.mime });
+    return decryptedPhotos;
+  } catch (error) {
+    decryptedPhotos.forEach((photo) => URL.revokeObjectURL(photo.url));
+    throw error;
   }
-  return decryptedPhotos;
 }
 
 function clearPhotoUrls() {
@@ -178,10 +271,12 @@ function clearPhotoUrls() {
   photos = [];
 }
 
-document.querySelector('#signout').addEventListener('click', () => {
+async function signOut({ notify = true } = {}) {
+  const username = currentUsername;
   clearPhotoUrls();
   sessionToken = null;
   encryptionKey = null;
+  currentUsername = null;
   galleryApp.hidden = true;
   welcome.hidden = false;
   authForm.reset();
@@ -193,7 +288,17 @@ document.querySelector('#signout').addEventListener('click', () => {
   authSubmit.innerHTML = 'Enter your gallery <span aria-hidden="true">→</span>';
   switchCopy.textContent = 'New to Soluna?';
   authSwitch.textContent = 'Create an account';
-});
+  if (notify) {
+    try {
+      await clearDeviceSession(username);
+    } catch (error) {
+      authError.textContent = error.message;
+      return;
+    }
+  }
+}
+
+document.querySelector('#signout').addEventListener('click', () => signOut());
 
 function renderPhotos() {
   photoGrid.replaceChildren();
@@ -313,4 +418,41 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'ArrowRight') stepLightbox(1);
 });
 
+async function restoreDeviceSession() {
+  let savedSession;
+  try {
+    savedSession = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+  } catch {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  }
+  if (!savedSession || typeof savedSession.username !== 'string' || typeof savedSession.token !== 'string') return;
+
+  authSubtitle.textContent = 'Restoring your gallery on this browser…';
+  try {
+    const savedKey = await readDeviceKey(savedSession.username);
+    if (!savedKey) throw new Error('The saved encryption key is missing. Sign in again to restore this browser.');
+    sessionToken = savedSession.token;
+    encryptionKey = savedKey;
+    const loadedPhotos = await loadPhotos();
+    photos = loadedPhotos;
+    openGallery(savedSession.username);
+  } catch (error) {
+    sessionToken = null;
+    encryptionKey = null;
+    currentUsername = null;
+    if (error.status === 401 || error.message.includes('encryption key is missing') || error.message.includes('cannot decrypt')) {
+      try {
+        await clearDeviceSession(savedSession.username);
+      } catch {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    }
+    authSubtitle.textContent = 'Sign in to your little corner of Soluna.';
+    authError.textContent = error.status === 401
+      ? 'Your saved sign-in expired. Sign in again to continue.'
+      : `Could not restore this browser’s sign-in. ${error.message}`;
+  }
+}
+
 document.querySelector('#today-label').textContent = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date()).toUpperCase() + '  /  A COLLECTION OF LITTLE THINGS';
+restoreDeviceSession();
