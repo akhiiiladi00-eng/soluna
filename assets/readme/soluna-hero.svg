@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" role="img" aria-labelledby="title desc">
+  <title id="title">Soluna — your memories deserve a quieter place</title>
+  <desc id="desc">A warm paper-toned editorial hero with Soluna branding, a gentle headline, and an artful arrangement of landscape photographs.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8f5ee"/><stop offset="1" stop-color="#eee8dc"/></linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b9c9c4"/><stop offset="1" stop-color="#647d77"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ecd3ae"/><stop offset="1" stop-color="#f3e7d4"/></linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d7b889"/><stop offset="1" stop-color="#78866d"/></linearGradient>
+    <clipPath id="photo1"><rect x="730" y="60" width="270" height="300" rx="3"/></clipPath>
+    <clipPath id="photo2"><rect x="960" y="35" width="190" height="190" rx="3"/></clipPath>
+    <clipPath id="photo3"><rect x="980" y="235" width="170" height="145" rx="3"/></clipPath>
+  </defs>
+  <rect width="1200" height="410" fill="url(#paper)"/>
+  <path d="M0 0h1200v410H0z" fill="none" stroke="#ded7ca"/>
+  <g transform="translate(64 45)">
+    <circle cx="15" cy="15" r="14" fill="#292821"/>
+    <path d="M18 5a10 10 0 1 0 6 18A12 12 0 0 1 18 5Z" fill="#e8a47a"/>
+    <path d="M24 3v3m8 2-2 2m4 8h-3" stroke="#f4d8bd" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="39" y="22" fill="#292821" font-family="Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="-1">soluna</text>
+  </g>
+  <text x="66" y="139" fill="#8f806d" font-family="Arial,sans-serif" font-size="10" font-weight="600" letter-spacing="2.2">A QUIETER HOME FOR YOUR PHOTOGRAPHS</text>
+  <text x="62" y="207" fill="#292821" font-family="Georgia,serif" font-size="53" letter-spacing="-2">Your memories</text>
+  <text x="62" y="267" fill="#292821" font-family="Georgia,serif" font-size="53" letter-spacing="-2">deserve a <tspan fill="#c77d5d" font-style="italic">quieter</tspan></text>
+  <text x="62" y="327" fill="#292821" font-family="Georgia,serif" font-size="53" letter-spacing="-2">place.</text>
+  <text x="66" y="374" fill="#756e63" font-family="Arial,sans-serif" font-size="12" letter-spacing=".25">A small, thoughtful gallery. Encrypted before it leaves your browser.</text>
+  <g clip-path="url(#photo1)">
+    <rect x="730" y="60" width="270" height="300" fill="url(#sky)"/>
+    <circle cx="874" cy="144" r="39" fill="#e7b77e" opacity=".88"/>
+    <path d="m700 230 104-103 61 54 74-88 103 107v180H700Z" fill="#7c8b87"/>
+    <path d="m785 146 19-19 18 16-9-2-9 5-9-4-7 6Zm123-37 27-32 31 34-16-6-10 8-11-3-7 7Z" fill="#f2eee5" opacity=".8"/>
+    <path d="m701 239 116-72 70 40 77-51 64 48v172H701Z" fill="#475f5a"/>
+    <rect x="730" y="264" width="270" height="100" fill="url(#lake)"/>
+    <path d="M760 286h211m-181 17h155m-192 18h212m-171 18h137" stroke="#d5ded5" stroke-width="2" opacity=".43"/>
+    <path d="m803 167 18 18-21-5-13 9-16-4-14 8 34-35Zm103-58 31 34-29-8-13 8-17-7 28-27Z" fill="#f8f3e9" opacity=".75"/>
+  </g>
+  <g clip-path="url(#photo2)">
+    <rect x="960" y="35" width="190" height="190" fill="#ead5ba"/>
+    <circle cx="1102" cy="82" r="25" fill="#df9d69"/>
+    <path d="M940 147q48-74 98-30 47-64 122-20v135H940Z" fill="#aa9a77"/>
+    <path d="M946 168q60-57 105-21 45-49 112-14v100H946Z" fill="#647665"/>
+    <path d="M947 180q65-30 111-8 39-27 105-7v60H947Z" fill="url(#field)"/>
+    <path d="M974 201q25-14 54-4m21 3q25-12 52-4m-80 17q28-10 53-2" stroke="#f3dfb9" stroke-width="2" opacity=".55"/>
+  </g>
+  <g clip-path="url(#photo3)">
+    <rect x="980" y="235" width="170" height="145" fill="#d5ddd7"/>
+    <path d="M960 322q28-63 63-40 28-57 57-26 35-48 83-15v153H960Z" fill="#778c7d"/>
+    <path d="M959 340q42-42 80-21 38-41 64-14 29-34 74-15v103H959Z" fill="#455f53"/>
+    <path d="M980 354h170v30H980Z" fill="#d0b38b"/>
+    <path d="M1000 359h128m-90 9h70" stroke="#efe2cc" stroke-width="2" opacity=".6"/>
+  </g>
+  <rect x="721" y="51" width="288" height="318" rx="4" fill="none" stroke="#fffdf8" stroke-width="9"/>
+  <rect x="951" y="26" width="208" height="208" rx="4" fill="none" stroke="#f8f5ee" stroke-width="9"/>
+  <rect x="971" y="226" width="188" height="163" rx="4" fill="none" stroke="#f8f5ee" stroke-width="9"/>
+  <circle cx="1101" cy="330" r="49" fill="none" stroke="#d29b79" opacity=".36"/>
+  <circle cx="1101" cy="330" r="66" fill="none" stroke="#d29b79" opacity=".2"/>
+  <text x="1017" y="395" fill="#877b6b" font-family="Arial,sans-serif" font-size="8" letter-spacing="1.5">A LITTLE SPACE TO REMEMBER</text>
+</svg>
