@@ -113,7 +113,9 @@ async function saveDeviceSession(username, token, key) {
   const database = await openVault();
   await new Promise((resolve, reject) => {
     const transaction = database.transaction(VAULT_STORE_NAME, 'readwrite');
-    transaction.objectStore(VAULT_STORE_NAME).put({ username, key });
+    const store = transaction.objectStore(VAULT_STORE_NAME);
+    store.clear();
+    store.put({ username, key });
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(new Error('Could not keep this device signed in.'));
     transaction.onabort = () => reject(new Error('Could not keep this device signed in.'));
