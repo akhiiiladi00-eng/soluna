@@ -1,22 +1,27 @@
 SOLUNA ACCOUNT AND API SETUP
 ============================
 
-This guide connects the GitHub Pages frontend to the Cloudflare Worker API. Do not put tokens, passwords, or other secrets in this file, in source code, or in a chat message.
+This guide explains how the Soluna Cloudflare Worker and GitHub Pages site are configured. The backend and frontend have already been deployed. Use the credential steps below only if you need to rotate a credential or recreate the deployment. Never paste tokens or secret values into this file, source code, or a chat message.
 
-WHAT YOU WILL CREATE
---------------------
-Cloudflare API token: lets GitHub Actions deploy the Worker.
-Cloudflare account ID: identifies the Cloudflare account for deployment.
-GitHub fine-grained token: lets the Worker save encrypted photo files in this repository.
-Soluna auth pepper: private server secret used to protect account verifiers and sign sessions.
-SOLUNA_API_URL: GitHub Actions variable containing the deployed Worker URL. This URL is not secret.
+LIVE ENDPOINTS
+--------------
+Gallery: https://akhiiiladi00-eng.github.io/soluna/
+API:     https://soluna-gallery-api.soluna-gallery-akhiiiladi00-eng.workers.dev
+
+The Worker deploy workflow expects these repository Actions secrets:
+- CLOUDFLARE_API_TOKEN
+- CLOUDFLARE_ACCOUNT_ID
+- CONTENTS_TOKEN (fine-grained GitHub token with Contents read/write on soluna)
+- SOLUNA_AUTH_PEPPER
+
+The frontend API URL is set in config.js. SOLUNA_API_URL is an optional Actions variable override; it is not required for the current deployment.
 
 1. CREATE OR OPEN A CLOUDFLARE ACCOUNT
 --------------------------------------
 1. Sign in at https://dash.cloudflare.com/ or create a Cloudflare account.
 2. Select your account.
 3. Copy the Account ID shown in the account overview (often shown in the right-hand panel or in the dashboard URL).
-4. If Cloudflare asks you to enable a workers.dev subdomain during deployment, choose one and finish that setup. The Worker URL will use that subdomain.
+4. The Worker uses the workers.dev subdomain soluna-gallery-akhiiiladi00-eng. The deployment workflow registers it automatically if it is not already set up.
 
 2. CREATE THE CLOUDFLARE API TOKEN
 ----------------------------------
@@ -39,7 +44,7 @@ SOLUNA_API_URL: GitHub Actions variable containing the deployed Worker URL. This
 5. Under Repository access, choose Only select repositories and select soluna.
 6. Under Repository permissions, set Contents to Read and write. Leave other permissions at their default/No access values.
 7. Generate the token and copy it immediately. GitHub will not show it again.
-8. This token is used only by the Worker. Never put it in browser JavaScript, config.js, or any committed file.
+8. In repository Actions secrets, save this token as CONTENTS_TOKEN. It is used only by the Worker; never put it in browser JavaScript or config.js.
 
 4. GENERATE THE SOLUNA AUTH PEPPER
 ----------------------------------
@@ -50,44 +55,34 @@ On macOS or Linux, if OpenSSL is installed:
 
 Save the output temporarily in a password manager or secure local note so you can enter it as a GitHub Actions secret. Do not commit the output. If you lose it, existing account authentication will stop working.
 
-5. ADD THE FOUR GITHUB ACTIONS SECRETS
---------------------------------------
+5. ADD OR ROTATE GITHUB ACTIONS SECRETS
+---------------------------------------
 1. Open https://github.com/akhiiiladi00-eng/soluna/settings/secrets/actions
-2. Select New repository secret for each item below. Enter the exact name and its corresponding value:
-   - CLOUDFLARE_API_TOKEN = the token from step 2
-   - CLOUDFLARE_ACCOUNT_ID = the Account ID from step 1
-   - GITHUB_CONTENTS_TOKEN = the fine-grained token from step 3
-   - SOLUNA_AUTH_PEPPER = the random value from step 4
-3. Save each secret. Do not add these values as repository variables; they are secrets.
+2. Select New repository secret (or update the existing secret) for each item below:
+   - CLOUDFLARE_API_TOKEN = Cloudflare token from step 2
+   - CLOUDFLARE_ACCOUNT_ID = Account ID from step 1
+   - CONTENTS_TOKEN = GitHub fine-grained token from step 3
+   - SOLUNA_AUTH_PEPPER = random secret from step 4
+3. Save the values as Actions secrets, not repository variables. Never reveal their values in logs or source files.
 
-6. DEPLOY THE API WORKER
-------------------------
+6. DEPLOY OR UPDATE THE API WORKER
+----------------------------------
 1. Open the repository Actions tab.
 2. Select the Deploy Soluna API workflow.
 3. Select Run workflow, choose main, and start the run.
-4. Wait for the run to succeed. Its logs should show a URL similar to:
-   https://soluna-gallery-api.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev
-5. Copy the full Worker URL, without a trailing slash. Do not copy a secret from the logs.
+4. Wait for success. The deployed endpoint is:
+   https://soluna-gallery-api.soluna-gallery-akhiiiladi00-eng.workers.dev
+5. The workflow also checks that the API is reachable and rejects unauthenticated photo access.
 
-If the run fails, open the failed step. Check that the Cloudflare token has Workers Scripts Edit permission, the Account ID is correct, and all four secrets were added with the exact names above.
+If deployment fails, inspect the failed workflow step. Confirm the Cloudflare token has Workers Scripts Edit permission, the Account ID is correct, and all four Actions secrets have exactly the names above.
 
-7. SET THE FRONTEND API URL
----------------------------
-1. Open https://github.com/akhiiiladi00-eng/soluna/settings/variables/actions
-2. Select New repository variable.
-3. Set the name to SOLUNA_API_URL.
-4. Set the value to the Worker URL from step 6, for example:
-   https://soluna-gallery-api.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev
-5. Save the variable. It is a URL, not a secret; do not include /api or a trailing slash.
-
-8. DEPLOY THE WEBSITE
+7. DEPLOY THE WEBSITE
 ---------------------
-1. In the Actions tab, select Deploy Soluna to GitHub Pages.
-2. Select Run workflow, choose main, and start the run.
-3. Wait for the run to succeed, then open:
-   https://akhiiiladi00-eng.github.io/soluna/
-4. Create an account with a username of 3-24 lowercase letters, numbers, underscores, or hyphens, and a strong password of at least 12 characters.
-5. Sign in on a second device using the same username and password. The encrypted photos should load there after login.
+1. The frontend API endpoint is already configured in config.js.
+2. To publish frontend changes, open Actions -> Deploy Soluna to GitHub Pages.
+3. Select Run workflow, choose main, and start the run; confirm it completes successfully.
+4. Open https://akhiiiladi00-eng.github.io/soluna/ and create an account using a username of 3-24 lowercase letters, numbers, underscores, or hyphens, and a unique password of at least 12 characters.
+5. Sign in from another device using the same username and password to access the encrypted gallery.
 
 PHOTO STORAGE AND PRIVACY NOTES
 -------------------------------
@@ -97,4 +92,4 @@ PHOTO STORAGE AND PRIVACY NOTES
 - Passwords cannot be recovered. Losing the password means losing access to that account's encrypted photos.
 - GitHub commit history retains old ciphertext. Do not use this repository for highly sensitive images.
 - Current limits: 5 MB per photo, 100 photos per account, and 50 MB total per account.
-- Never add any of the tokens, the auth pepper, passwords, or private images to a commit.
+- Never add tokens, the auth pepper, passwords, or private images to a commit.
